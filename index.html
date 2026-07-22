@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>좌표평면 점 찍기 형성평가</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Math&family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #eef4ff;
+      --card: rgba(255, 255, 255, 0.92);
+      --line: #d8e1ef;
+      --axis: #1f2937;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #f59e0b;
+      --text: #111827;
+      --muted: #667085;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(99, 102, 241, 0.18), transparent 34%),
+        linear-gradient(135deg, #eef4ff 0%, #f9fbff 52%, #edf7ff 100%);
+      font-family: "Pretendard", "Noto Sans KR", Arial, sans-serif;
+      color: var(--text);
+      padding: 28px;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 3vw, 2.45rem);
+      letter-spacing: -0.04em;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.75);
+      border-radius: 24px;
+      box-shadow: 0 18px 50px rgba(52, 64, 84, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .board-card {
+      padding: 20px;
+      min-height: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 640px;
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid #e4eaf3;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .grid-line {
+      stroke: var(--line);
+      stroke-width: 0.035;
+    }
+
+    .axis {
+      stroke: var(--axis);
+      stroke-width: 0.11;
+    }
+
+    .number {
+      font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+      font-size: 0.57px;
+      font-weight: 400;
+      fill: #344054;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .math-label {
+      font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+      font-size: 0.8px;
+      font-style: italic;
+      font-weight: 400;
+      fill: #111827;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+    }
+
+    .point {
+      fill: #ef4444;
+      stroke: white;
+      stroke-width: 0.1;
+      filter: drop-shadow(0 0.08px 0.12px rgba(0,0,0,0.28));
+      pointer-events: none;
+    }
+
+    .target-ring {
+      fill: none;
+      stroke: rgba(22, 163, 74, 0.65);
+      stroke-width: 0.12;
+      stroke-dasharray: 0.25 0.18;
+      pointer-events: none;
+    }
+
+    .side-panel {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .question-box {
+      padding: 22px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #4f46e5, #6d5dfc);
+      color: white;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .question-label {
+      font-size: 0.95rem;
+      opacity: 0.84;
+      margin-bottom: 10px;
+    }
+
+    .coordinate {
+      font-family: "STIX Two Math", "Cambria Math", serif;
+      font-size: clamp(3rem, 7vw, 5.2rem);
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px 10px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid #e4e7ec;
+      text-align: center;
+    }
+
+    .stat-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .timer-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #22c55e, #84cc16);
+      transition: width 0.1s linear, background 0.2s ease;
+    }
+
+    .message {
+      min-height: 52px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #475467;
+      line-height: 1.45;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .message.success {
+      background: #ecfdf3;
+      color: #166534;
+    }
+
+    .message.error {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .primary-btn {
+      color: white;
+      background: linear-gradient(135deg, var(--primary), #7c3aed);
+      box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
+    }
+
+    .secondary-btn {
+      color: var(--primary-dark);
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+    }
+
+    .records {
+      margin-top: 22px;
+      padding: 22px;
+    }
+
+    .records h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+    }
+
+    .record-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .record-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid #e4e7ec;
+      text-align: center;
+    }
+
+    .record-title {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .record-score {
+      font-size: 1.7rem;
+      font-weight: 800;
+    }
+
+    .record-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 18px;
+      }
+
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .board-card {
+        min-height: auto;
+      }
+
+      .side-panel {
+        order: -1;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .status-row,
+      .record-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .board-card,
+      .side-panel,
+      .records {
+        padding: 16px;
+      }
+
+      .question-box {
+        min-height: 150px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>좌표평면 점 찍기 형성평가</h1>
+      <p>제시된 좌표를 좌표평면에서 빠르게 클릭하세요. 각 문항은 10초이며, 남은 시간 × 10점이 부여됩니다.</p>
+    </header>
+
+    <section class="game-layout">
+      <div class="card board-card">
+        <div class="board-wrap">
+          <svg
+            id="coordinatePlane"
+            viewBox="-10.8 -10.8 21.6 21.6"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="점 찍기 활동용 좌표평면"
+          >
+            <defs>
+              <marker
+                id="arrow"
+                markerWidth="5"
+                markerHeight="5"
+                refX="4"
+                refY="2.5"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <path d="M 0 0 L 5 2.5 L 0 5 Z" fill="#1f2937" />
+              </marker>
+            </defs>
+
+            <rect x="-10" y="-10" width="20" height="20" fill="#ffffff"></rect>
+            <g id="grid"></g>
+            <g id="axes"></g>
+            <g id="numbers"></g>
+            <g id="labels"></g>
+            <g id="feedbackLayer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="card side-panel">
+        <div class="question-box">
+          <div class="question-label">점의 좌표</div>
+          <div id="coordinateText" class="coordinate">준비</div>
+        </div>
+
+        <div class="status-row">
+          <div class="stat">
+            <span class="stat-label">문제</span>
+            <span id="questionCount" class="stat-value">0 / 5</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">남은 시간</span>
+            <span id="timeText" class="stat-value">10.0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">현재 점수</span>
+            <span id="scoreText" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="timer-bar" aria-hidden="true">
+          <div id="timerFill" class="timer-fill"></div>
+        </div>
+
+        <div id="message" class="message">시작하기 버튼을 누르면 첫 문제가 시작됩니다.</div>
+
+        <button id="startButton" class="primary-btn">시작하기</button>
+        <button id="newGameButton" class="secondary-btn" disabled>새 게임</button>
+      </aside>
+    </section>
+
+    <section class="card records">
+      <h2>3회차 기록</h2>
+      <div class="record-grid">
+        <div class="record-card">
+          <div class="record-title">1회차</div>
+          <div id="record1" class="record-score">-</div>
+        </div>
+        <div class="record-card">
+          <div class="record-title">2회차</div>
+          <div id="record2" class="record-score">-</div>
+        </div>
+        <div class="record-card">
+          <div class="record-title">3회차</div>
+          <div id="record3" class="record-score">-</div>
+        </div>
+      </div>
+      <div class="record-note">세 번의 게임 기록이 모두 채워지면 다음 새 게임에서 다시 1회차부터 기록됩니다.</div>
+    </section>
+  </main>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const TOTAL_QUESTIONS = 5;
+    const TIME_LIMIT = 10;
+    const MIN_COORD = -9;
+    const MAX_COORD = 9;
+
+    const svg = document.getElementById("coordinatePlane");
+    const gridGroup = document.getElementById("grid");
+    const axesGroup = document.getElementById("axes");
+    const numbersGroup = document.getElementById("numbers");
+    const labelsGroup = document.getElementById("labels");
+    const feedbackLayer = document.getElementById("feedbackLayer");
+
+    const coordinateText = document.getElementById("coordinateText");
+    const questionCount = document.getElementById("questionCount");
+    const timeText = document.getElementById("timeText");
+    const scoreText = document.getElementById("scoreText");
+    const timerFill = document.getElementById("timerFill");
+    const message = document.getElementById("message");
+    const startButton = document.getElementById("startButton");
+    const newGameButton = document.getElementById("newGameButton");
+
+    const recordEls = [
+      document.getElementById("record1"),
+      document.getElementById("record2"),
+      document.getElementById("record3")
+    ];
+
+    let gameActive = false;
+    let acceptingClick = false;
+    let currentQuestion = 0;
+    let score = 0;
+    let target = null;
+    let remainingTime = TIME_LIMIT;
+    let timerId = null;
+    let questionStartedAt = 0;
+    let usedCoordinates = new Set();
+
+    let records = JSON.parse(localStorage.getItem("coordinateGameRecords") || "[]");
+    if (!Array.isArray(records)) records = [];
+    records = records.slice(0, 3);
+
+    function createSvgElement(tagName, attributes = {}, text = "") {
+      const element = document.createElementNS(SVG_NS, tagName);
+
+      Object.entries(attributes).forEach(([name, value]) => {
+        element.setAttribute(name, value);
+      });
+
+      if (text !== "") {
+        element.textContent = text;
+      }
+
+      return element;
+    }
+
+    function drawCoordinatePlane() {
+      for (let value = -10; value <= 10; value++) {
+        gridGroup.appendChild(
+          createSvgElement("line", {
+            x1: value,
+            y1: -10,
+            x2: value,
+            y2: 10,
+            class: "grid-line"
+          })
+        );
+
+        gridGroup.appendChild(
+          createSvgElement("line", {
+            x1: -10,
+            y1: value,
+            x2: 10,
+            y2: value,
+            class: "grid-line"
+          })
+        );
+      }
+
+      axesGroup.appendChild(
+        createSvgElement("line", {
+          x1: -10.25,
+          y1: 0,
+          x2: 10.35,
+          y2: 0,
+          class: "axis",
+          "marker-end": "url(#arrow)"
+        })
+      );
+
+      axesGroup.appendChild(
+        createSvgElement("line", {
+          x1: 0,
+          y1: 10.25,
+          x2: 0,
+          y2: -10.35,
+          class: "axis",
+          "marker-end": "url(#arrow)"
+        })
+      );
+
+      for (let value = -10; value <= 10; value++) {
+        if (value !== 0) {
+          numbersGroup.appendChild(
+            createSvgElement("text", {
+              x: value,
+              y: 0.55,
+              class: "number"
+            }, value)
+          );
+
+          numbersGroup.appendChild(
+            createSvgElement("text", {
+              x: -0.58,
+              y: -value,
+              class: "number"
+            }, value)
+          );
+        }
+      }
+
+      labelsGroup.appendChild(
+        createSvgElement("text", {
+          x: 0.32,
+          y: 0.68,
+          class: "math-label"
+        }, "O")
+      );
+
+      labelsGroup.appendChild(
+        createSvgElement("text", {
+          x: 10.5,
+          y: 0.52,
+          class: "math-label"
+        }, "x")
+      );
+
+      labelsGroup.appendChild(
+        createSvgElement("text", {
+          x: 0.46,
+          y: -10.5,
+          class: "math-label"
+        }, "y")
+      );
+    }
+
+    function updateRecords() {
+      recordEls.forEach((el, index) => {
+        el.textContent = records[index] !== undefined ? `${records[index]}점` : "-";
+      });
+    }
+
+    function setMessage(text, type = "") {
+      message.textContent = text;
+      message.className = "message" + (type ? ` ${type}` : "");
+    }
+
+    function clearFeedback() {
+      feedbackLayer.innerHTML = "";
+    }
+
+    function randomCoordinate() {
+      let x, y, key;
+
+      do {
+        x = Math.floor(Math.random() * (MAX_COORD - MIN_COORD + 1)) + MIN_COORD;
+        y = Math.floor(Math.random() * (MAX_COORD - MIN_COORD + 1)) + MIN_COORD;
+        key = `${x},${y}`;
+      } while (usedCoordinates.has(key));
+
+      usedCoordinates.add(key);
+      return { x, y };
+    }
+
+    function startGame() {
+      clearInterval(timerId);
+      gameActive = true;
+      acceptingClick = false;
+      currentQuestion = 0;
+      score = 0;
+      target = null;
+      usedCoordinates.clear();
+
+      scoreText.textContent = "0";
+      questionCount.textContent = `0 / ${TOTAL_QUESTIONS}`;
+      coordinateText.textContent = "준비";
+      timeText.textContent = TIME_LIMIT.toFixed(1);
+      timerFill.style.width = "100%";
+      timerFill.style.background = "linear-gradient(90deg, #22c55e, #84cc16)";
+      clearFeedback();
+
+      startButton.disabled = true;
+      newGameButton.disabled = true;
+      setMessage("첫 번째 문제를 준비합니다.");
+
+      setTimeout(nextQuestion, 450);
+    }
+
+    function nextQuestion() {
+      clearFeedback();
+
+      if (currentQuestion >= TOTAL_QUESTIONS) {
+        finishGame();
+        return;
+      }
+
+      currentQuestion++;
+      target = randomCoordinate();
+      remainingTime = TIME_LIMIT;
+      acceptingClick = true;
+
+      coordinateText.textContent = `(${target.x}, ${target.y})`;
+      questionCount.textContent = `${currentQuestion} / ${TOTAL_QUESTIONS}`;
+      timeText.textContent = TIME_LIMIT.toFixed(1);
+      timerFill.style.width = "100%";
+      timerFill.style.background = "linear-gradient(90deg, #22c55e, #84cc16)";
+      setMessage("좌표평면에서 해당 위치를 클릭하세요.");
+
+      questionStartedAt = performance.now();
+      clearInterval(timerId);
+
+      timerId = setInterval(() => {
+        const elapsed = (performance.now() - questionStartedAt) / 1000;
+        remainingTime = Math.max(0, TIME_LIMIT - elapsed);
+
+        timeText.textContent = remainingTime.toFixed(1);
+        timerFill.style.width = `${(remainingTime / TIME_LIMIT) * 100}%`;
+
+        if (remainingTime <= 3) {
+          timerFill.style.background = "linear-gradient(90deg, #f59e0b, #ef4444)";
+        }
+
+        if (remainingTime <= 0) {
+          clearInterval(timerId);
+          acceptingClick = false;
+          showCorrectAnswer();
+          setMessage(`시간 초과! 정답은 (${target.x}, ${target.y})입니다.`, "error");
+          setTimeout(nextQuestion, 1100);
+        }
+      }, 50);
+    }
+
+    function getSvgPoint(event) {
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+
+      const transformed = point.matrixTransform(svg.getScreenCTM().inverse());
+
+      return {
+        x: Math.round(transformed.x),
+        y: Math.round(-transformed.y)
+      };
+    }
+
+    function plotPoint(x, y, correct = false) {
+      feedbackLayer.appendChild(
+        createSvgElement("circle", {
+          cx: x,
+          cy: -y,
+          r: correct ? 0.24 : 0.2,
+          class: "point"
+        })
+      );
+    }
+
+    function showCorrectAnswer() {
+      feedbackLayer.appendChild(
+        createSvgElement("circle", {
+          cx: target.x,
+          cy: -target.y,
+          r: 0.42,
+          class: "target-ring"
+        })
+      );
+    }
+
+    svg.addEventListener("click", event => {
+      if (!gameActive || !acceptingClick) return;
+
+      const clicked = getSvgPoint(event);
+
+      if (
+        clicked.x < -10 || clicked.x > 10 ||
+        clicked.y < -10 || clicked.y > 10
+      ) {
+        return;
+      }
+
+      plotPoint(clicked.x, clicked.y, true);
+
+      if (clicked.x === target.x && clicked.y === target.y) {
+        acceptingClick = false;
+        clearInterval(timerId);
+
+        const gainedScore = Math.max(0, Math.floor(remainingTime * 10));
+        score += gainedScore;
+        scoreText.textContent = score;
+
+        setMessage(`정답입니다! ${gainedScore}점을 얻었습니다.`, "success");
+        setTimeout(nextQuestion, 850);
+      } else {
+        feedbackLayer.lastElementChild?.remove();
+        setMessage(`(${clicked.x}, ${clicked.y})는 정답이 아닙니다. 다시 클릭하세요.`, "error");
+      }
+    });
+
+    function finishGame() {
+      gameActive = false;
+      acceptingClick = false;
+      clearInterval(timerId);
+
+      coordinateText.textContent = "완료";
+      timeText.textContent = "0.0";
+      timerFill.style.width = "0%";
+      setMessage(`5문제를 모두 풀었습니다. 총점은 ${score}점입니다.`, "success");
+
+      if (records.length >= 3) {
+        records = [];
+      }
+
+      records.push(score);
+      localStorage.setItem("coordinateGameRecords", JSON.stringify(records));
+      updateRecords();
+
+      newGameButton.disabled = false;
+    }
+
+    startButton.addEventListener("click", startGame);
+    newGameButton.addEventListener("click", startGame);
+
+    drawCoordinatePlane();
+    updateRecords();
+  </script>
+</body>
+</html>
